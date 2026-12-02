@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contexa</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5c4a'/%3E%3Ctext x='16' y='23' font-family='Georgia' font-size='20' fill='white' text-anchor='middle'%3Ec%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f5f2ec; --card: #fffdf9; --ink: #1d1b18; --muted: #6f6a61; --line: #e3ddd2;
+    --accent: #1f5c4a; --accent-soft: #e4efe9; --warn: #9a5b12; --warn-soft: #f8ecdc;
+    --bad: #a3322a; --bad-soft: #f7e2df;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .mark { font: 600 26px/1 var(--serif); letter-spacing: -0.01em; }
+  .mark small { font: 12px var(--mono); color: var(--muted); margin-left: 8px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font: 12px var(--mono); padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); }
+  .chip.on { color: var(--accent); border-color: #bcd6cb; background: var(--accent-soft); }
+  .chip.off { color: var(--warn); border-color: #ecd3b3; background: var(--warn-soft); }
+  h1 { font: 500 34px/1.15 var(--serif); letter-spacing: -0.015em; margin: 36px 0 6px; max-width: 720px; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 640px; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
+  h2 { font: 600 13px/1 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 16px; }
+  .drop { border: 1.5px dashed #c9c1b2; border-radius: 12px; padding: 30px 20px; text-align: center; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { display: block; font: 500 18px var(--serif); margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 13px; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .queue { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+  .queue .f { font: 12px var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; display: flex; gap: 6px; align-items: center; }
+  .queue .f button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+  .row label { display: flex; gap: 7px; align-items: center; font-size: 14px; cursor: pointer; }
+  input[type=text], select { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 10px; }
+  input[type=text]:focus, select:focus { outline: 2px solid #9cc4b4; border-color: var(--accent); }
+  .grow { flex: 1; min-width: 200px; }
+  input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+  a.btn { text-decoration: none; color: inherit; display: inline-block; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #bfb6a6; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #18493b; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .btn.danger { color: var(--bad); }
+  .total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 4px 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .total .num { font: 600 30px var(--mono); letter-spacing: -0.02em; }
+  .total .lbl { color: var(--muted); }
+  .total .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .file { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .file:last-child { border-bottom: 0; }
+  .file .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .file .name { font-weight: 600; word-break: break-all; }
+  .pill { font: 11px var(--mono); padding: 2px 8px; border-radius: 99px; background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
+  .pill.ok { background: var(--accent-soft); color: var(--accent); border-color: #bcd6cb; }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); border-color: #ecc4bf; }
+  .pill.run { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { opacity: .45; } }
+  .stats { font: 13px var(--mono); color: var(--muted); margin-left: auto; }
+  .file .links { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .review { margin-top: 8px; font-size: 13px; }
+  .review summary { cursor: pointer; color: var(--warn); }
+  .review li { margin: 3px 0; }
+  .sev { font: 600 10px var(--mono); padding: 1px 6px; border-radius: 4px; margin-right: 6px; }
+  .sev.high { background: var(--bad-soft); color: var(--bad); }
+  .sev.medium { background: var(--warn-soft); color: var(--warn); }
+  .sev.low { background: var(--paper); color: var(--muted); }
+  .err { color: var(--bad); font-size: 14px; margin-top: 4px; }
+  .hit { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .hit:last-child { border-bottom: 0; }
+  .hit .loc { font-weight: 600; }
+  .hit .meta { font: 12px var(--mono); color: var(--muted); }
+  .hit p { margin: 6px 0 0; color: #3d3a35; font-size: 14px; white-space: pre-wrap; max-height: 7.5em; overflow: hidden; }
+  .lib { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lib:last-child { border-bottom: 0; }
+  .lib .meta { font: 12px var(--mono); color: var(--muted); }
+  .lib .acts { margin-left: auto; display: flex; gap: 6px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .hidden { display: none !important; }
+  .drawer { position: fixed; inset: 0; background: rgba(29,27,24,.35); display: flex; justify-content: flex-end; z-index: 10; }
+  .drawer .panel { width: min(760px, 100%); height: 100%; background: var(--card); display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,.15); }
+  .drawer .bar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .drawer .bar .t { font-weight: 600; margin-right: auto; word-break: break-all; }
+  .drawer pre { margin: 0; padding: 18px 22px; overflow: auto; flex: 1; font: 13px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; z-index: 20; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">contexa<small id="ver"></small></div>
+    <div class="chips"><span class="chip on">Runs locally · no AI calls</span><span class="chip" id="ocrChip">OCR …</span></div>
+  </header>
+
+  <h1>Turn decks, docs and PDFs into lean context for AI.</h1>
+  <p class="lede">Drop files in, get one Markdown file to upload to Claude or ChatGPT. Repeated footers, logos and layout data are stripped; diagrams drawn in PowerPoint come out as tables and flowcharts. Your originals are read in memory and never saved.</p>
+
+  <section class="card">
+    <h2>Compile</h2>
+    <div class="drop" id="drop" tabindex="0">
+      <strong>Drop files or a folder here</strong>
+      <span>.pptx, .docx, .pdf (and .ppt/.doc with LibreOffice) · or <button class="linkish" id="pickFiles" type="button">choose files</button> / <button class="linkish" id="pickFolder" type="button">a folder</button></span>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pptx,.docx,.pdf,.ppt,.doc" class="hidden">
+    <input type="file" id="folderInput" webkitdirectory class="hidden">
+    <div class="queue" id="queue"></div>
+    <div class="row">
+      <input type="text" id="collName" class="grow" placeholder="Collection name, e.g. Competitive Strategy Week 1-4">
+      <button class="btn primary" id="compileBtn" disabled>Compile</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="optOcr" checked> Read text in images (OCR)</label>
+      <label><input type="checkbox" id="optBp" checked> Strip repeated footers</label>
+      <label><input type="checkbox" id="optFig" checked> Save useful figures</label>
+    </div>
+  </section>
+
+  <section class="card hidden" id="resultsCard">
+    <h2>Results</h2>
+    <div class="total">
+      <span class="num" id="totalTokens">0</span><span class="lbl" id="totalLabel">tokens</span>
+      <div class="actions hidden" id="collActions">
+        <button class="btn primary small" id="copyColl">Copy COLLECTION.md</button>
+        <button class="btn small" id="viewColl">View</button>
+        <button class="btn small" id="dlColl">Download</button>
+        <button class="btn small" id="dlZip">Everything (.zip)</button>
+      </div>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section class="card">
+    <h2>Search your library</h2>
+    <div class="row" style="margin-top:0">
+      <input type="text" id="q" class="grow" placeholder="e.g. value chain, porter five forces, market sizing">
+      <select id="scope"><option value="">All collections</option></select>
+      <button class="btn" id="searchBtn">Search</button>
+    </div>
+    <div id="hits"></div>
+    <div class="row hidden" id="bundleRow">
+      <span class="empty">Export the top passages as one file, with their sources:</span>
+      <select id="budget"><option value="2000">≤ 2,000 tokens</option><option value="4000" selected>≤ 4,000 tokens</option><option value="8000">≤ 8,000 tokens</option><option value="16000">≤ 16,000 tokens</option></select>
+      <button class="btn small" id="bundleBtn">Download bundle</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Library</h2>
+    <div id="library"><p class="empty">Nothing compiled yet.</p></div>
+    <p class="empty" style="margin:12px 0 0">Saved in <code id="libPath"></code></p>
+  </section>
+
+  <footer>Token counts are estimates (about 4 characters per token). Check each file's audit before relying on the output.</footer>
+</div>
+
+<div class="drawer hidden" id="drawer">
+  <div class="panel">
+    <div class="bar"><span class="t" id="dTitle"></span><button class="btn small" id="dCopy">Copy</button><a class="btn small" id="dDl" href="#">Download</a><button class="btn small" id="dClose">Close</button></div>
+    <pre id="dBody"></pre>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n || 0).toLocaleString();
+const OK_EXT = /\.(pptx|docx|pdf|ppt|doc)$/i;
+let queue = [], current = null;
+
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+const fileUrl = (coll, path, dl) => `/api/file?collection=${encodeURIComponent(coll)}&path=${encodeURIComponent(path)}${dl ? "&download=1" : ""}`;
+
+async function refresh() {
+  const s = await (await fetch("/api/status")).json();
+  $("#ver").textContent = "v" + s.version;
+  $("#libPath").textContent = s.library;
+  const oc = $("#ocrChip");
+  oc.textContent = s.ocr ? "OCR available" : "OCR not installed";
+  oc.className = "chip " + (s.ocr ? "on" : "off");
+  if (!s.ocr) { $("#optOcr").checked = false; $("#optOcr").disabled = true; }
+  const lib = $("#library");
+  const scope = $("#scope"), keep = scope.value;
+  scope.innerHTML = '<option value="">All collections</option>' + s.collections.map(c => `<option>${esc(c.name)}</option>`).join("");
+  scope.value = keep;
+  if (!s.collections.length) { lib.innerHTML = '<p class="empty">Nothing compiled yet.</p>'; return; }
+  lib.innerHTML = s.collections.map(c => `
+    <div class="lib"><div><div><strong>${esc(c.name)}</strong></div>
+    <div class="meta">${c.files} file${c.files === 1 ? "" : "s"} · ~${fmt(c.tokens)} tokens · ${esc(c.modified)}</div></div>
+    <div class="acts"><button class="btn small" data-view="${esc(c.name)}">View</button>
+    <a class="btn small" href="${fileUrl(c.name, "COLLECTION.md", 1)}">Download</a>
+    <a class="btn small" href="/api/zip?collection=${encodeURIComponent(c.name)}">.zip</a>
+    <button class="btn small danger" data-del="${esc(c.name)}">Delete</button></div></div>`).join("");
+}
+
+function renderQueue() {
+  $("#queue").innerHTML = queue.map((f, i) => `<span class="f">${esc(f.name)}<button data-rm="${i}" title="Remove">✕</button></span>`).join("");
+  $("#compileBtn").disabled = !queue.length;
+  $("#compileBtn").textContent = queue.length ? `Compile ${queue.length} file${queue.length === 1 ? "" : "s"}` : "Compile";
+}
+function addFiles(files) {
+  const seen = new Set(queue.map(f => f.name + f.size));
+  for (const f of files) if (OK_EXT.test(f.name) && !f.name.startsWith("~$") && !seen.has(f.name + f.size)) { queue.push(f); seen.add(f.name + f.size); }
+  renderQueue();
+}
+async function readEntry(entry, out) {
+  if (entry.isFile) { out.push(await new Promise(r => entry.file(r))); return; }
+  const reader = entry.createReader();
+  let batch;
+  do { batch = await new Promise(r => reader.readEntries(r)); for (const e of batch) await readEntry(e, out); } while (batch.length);
+}
+
+const drop = $("#drop");
+drop.addEventListener("click", e => { if (!e.target.closest("button")) $("#fileInput").click(); });
+$("#pickFiles").onclick = () => $("#fileInput").click();
+$("#pickFolder").onclick = () => $("#folderInput").click();
+$("#fileInput").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("#folderInput").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", async e => {
+  const items = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (items.length) { const out = []; for (const it of items) await readEntry(it, out); addFiles(out); }
+  else addFiles(e.dataTransfer.files);
+});
+$("#queue").onclick = e => { const i = e.target.dataset.rm; if (i !== undefined) { queue.splice(+i, 1); renderQueue(); } };
+
+function fileRow(r, i) {
+  if (!r) return "";
+  if (r.state === "queued" || r.state === "running") {
+    return `<div class="file"><div class="top"><span class="name">${esc(r.name)}</span><span class="pill ${r.state === "running" ? "run" : ""}">${r.state === "running" ? "compiling…" : "queued"}</span></div></div>`;
+  }
+  if (!r.ok) return `<div class="file"><div class="top"><span class="name">${esc(r.name)}</span><span class="pill bad">failed</span></div><div class="err">${esc(r.error)}</div></div>`;
+  const fnd = r.findings || [];
+  const review = fnd.length ? `<details class="review"><summary>${fnd.length} thing${fnd.length === 1 ? "" : "s"} to review</summary><ul>${fnd.map(f => `<li><span class="sev ${f.severity}">${f.severity.toUpperCase()}</span>${esc(f.message)}</li>`).join("")}</ul></details>` : "";
+  return `<div class="file"><div class="top"><span class="name">${esc(r.name)}</span><span class="pill ok">done</span>
+    <span class="stats">${r.units} ${r.unit_kind}${r.units === 1 ? "" : "s"} · ~${fmt(r.tokens)} tokens · ${r.figures_kept} figure${r.figures_kept === 1 ? "" : "s"}${r.boilerplate_removed ? ` · ${r.boilerplate_removed} repeated line${r.boilerplate_removed === 1 ? "" : "s"} stripped` : ""}</span></div>
+    <div class="links"><button class="btn small" data-open="${esc(r.slug)}/CONTEXT.md">CONTEXT.md</button><button class="btn small" data-open="${esc(r.slug)}/audit.md">audit.md</button></div>${review}</div>`;
+}
+function renderResults() {
+  $("#results").innerHTML = current.rows.map(fileRow).join("");
+  const done = current.rows.filter(r => r.ok);
+  $("#totalTokens").textContent = "~" + fmt(done.reduce((a, r) => a + r.tokens, 0));
+  const failed = current.rows.filter(r => r.ok === false).length;
+  $("#totalLabel").textContent = `tokens · ${done.length} of ${current.rows.length} file${current.rows.length === 1 ? "" : "s"} compiled` + (failed ? ` · ${failed} failed` : "");
+}
+
+$("#compileBtn").onclick = async () => {
+  const files = queue.slice(); queue = []; renderQueue();
+  $("#compileBtn").disabled = true;
+  const res = await fetch("/api/batch", { method: "POST", body: JSON.stringify({ name: $("#collName").value.trim(), ocr: $("#optOcr").checked, boilerplate: $("#optBp").checked, figures: $("#optFig").checked }) });
+  const b = await res.json();
+  current = { batch: b.batch, collection: b.collection, rows: files.map(f => ({ name: f.name, state: "queued" })) };
+  $("#resultsCard").classList.remove("hidden"); $("#collActions").classList.add("hidden");
+  renderResults();
+  for (let i = 0; i < files.length; i++) {
+    current.rows[i].state = "running"; renderResults();
+    try {
+      const r = await fetch(`/api/compile?batch=${b.batch}&name=${encodeURIComponent(files[i].name)}`, { method: "POST", body: files[i] });
+      current.rows[i] = await r.json();
+    } catch (err) { current.rows[i] = { name: files[i].name, ok: false, error: "connection lost: " + err }; }
+    renderResults();
+  }
+  const fin = await (await fetch(`/api/finalize?batch=${b.batch}`, { method: "POST" })).json();
+  if (fin.files) $("#collActions").classList.remove("hidden");
+  $("#collName").value = "";
+  refresh();
+};
+
+async function openDoc(coll, path) {
+  const text = await (await fetch(fileUrl(coll, path))).text();
+  $("#dTitle").textContent = `${coll} / ${path}`;
+  $("#dBody").textContent = text;
+  $("#dDl").href = fileUrl(coll, path, 1);
+  $("#drawer").classList.remove("hidden");
+}
+$("#results").onclick = e => { const p = e.target.dataset.open; if (p) openDoc(current.collection, p); };
+$("#viewColl").onclick = () => openDoc(current.collection, "COLLECTION.md");
+$("#dlColl").onclick = () => location.href = fileUrl(current.collection, "COLLECTION.md", 1);
+$("#dlZip").onclick = () => location.href = `/api/zip?collection=${encodeURIComponent(current.collection)}`;
+$("#copyColl").onclick = async () => { const t = await (await fetch(fileUrl(current.collection, "COLLECTION.md"))).text(); await navigator.clipboard.writeText(t); toast("COLLECTION.md copied, paste it into your chat"); };
+$("#dCopy").onclick = async () => { await navigator.clipboard.writeText($("#dBody").textContent); toast("Copied"); };
+$("#dClose").onclick = () => $("#drawer").classList.add("hidden");
+$("#drawer").onclick = e => { if (e.target.id === "drawer") $("#drawer").classList.add("hidden"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#drawer").classList.add("hidden"); });
+
+$("#library").onclick = async e => {
+  const v = e.target.dataset.view, d = e.target.dataset.del;
+  if (v) openDoc(v, "COLLECTION.md");
+  if (d && confirm(`Delete "${d}" and all its compiled files? Your originals are not affected.`)) {
+    await fetch(`/api/delete?collection=${encodeURIComponent(d)}`, { method: "POST" }); refresh(); toast("Deleted");
+  }
+};
+
+const searchUrl = (extra = "") => `/api/search?q=${encodeURIComponent($("#q").value)}&top=10&collection=${encodeURIComponent($("#scope").value)}${extra}`;
+async function doSearch() {
+  if (!$("#q").value.trim()) return;
+  const r = await (await fetch(searchUrl())).json();
+  $("#hits").innerHTML = r.results.length ? r.results.map(h => `<div class="hit"><div class="loc">${esc(h.location)}</div>
+    <div class="meta">${esc(h.collection)} · relevance ${h.score} · ~${fmt(h.tokens)} tokens</div><p>${esc(h.text)}</p></div>`).join("")
+    : '<p class="empty" style="margin-top:14px">No matches. Try other keywords.</p>';
+  $("#bundleRow").classList.toggle("hidden", !r.results.length);
+}
+$("#searchBtn").onclick = doSearch;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+$("#bundleBtn").onclick = () => location.href = searchUrl(`&bundle=1&max_tokens=${$("#budget").value}`);
+
+refresh();
+</script>
+</body>
+</html>
