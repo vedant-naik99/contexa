@@ -12,6 +12,7 @@ import statistics
 
 import pymupdf
 
+from .layout import xy_order
 from .model import HEADING, LIST, NOTES, TABLE, TEXT, Block, Document, Figure, Unit
 from .ocr import ocr_available, ocr_image
 from .oxml import sha256_bytes
@@ -26,36 +27,6 @@ def _overlaps(a, b, frac: float = 0.5) -> bool:
     """True if box a's centre lies inside box b."""
     cx, cy = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
     return b[0] <= cx <= b[2] and b[1] <= cy <= b[3]
-
-
-def _column_order(items: list[dict], width: float) -> list[dict]:
-    """Order blocks for reading. On two-column pages, read the left column
-    then the right within each band between full-width blocks (headings,
-    figures that span the page). Single-column pages read top to bottom."""
-    mid, slack = width / 2, width * 0.05
-    for it in items:
-        x0, _, x1, _ = it["bbox"]
-        it["col"] = "full" if (x0 < mid - slack and x1 > mid + slack) else ("left" if x1 <= mid + slack else "right")
-    left = [i for i in items if i["col"] == "left"]
-    right = [i for i in items if i["col"] == "right"]
-    two_col = len(left) >= 2 and len(right) >= 2 and any(
-        l["bbox"][1] < r["bbox"][3] and r["bbox"][1] < l["bbox"][3] for l in left for r in right)
-    if not two_col:
-        return sorted(items, key=lambda i: (round(i["bbox"][1] / 3), i["bbox"][0]))
-
-    ordered: list[dict] = []
-    band: list[dict] = []
-    for it in sorted(items, key=lambda i: i["bbox"][1]):
-        if it["col"] == "full":
-            ordered += sorted([b for b in band if b["col"] == "left"], key=lambda i: i["bbox"][1])
-            ordered += sorted([b for b in band if b["col"] == "right"], key=lambda i: i["bbox"][1])
-            ordered.append(it)
-            band = []
-        else:
-            band.append(it)
-    ordered += sorted([b for b in band if b["col"] == "left"], key=lambda i: i["bbox"][1])
-    ordered += sorted([b for b in band if b["col"] == "right"], key=lambda i: i["bbox"][1])
-    return ordered
 
 
 def _block_text(lines: list[str]) -> tuple[str, list[str] | None]:
@@ -99,12 +70,26 @@ def extract_pdf(name: str, data: bytes, ocr: bool = True) -> Document:
         for b in d.get("blocks", []):
             if b.get("type") != 0:
                 continue
-            lines, bsizes = [], []
+            # PowerPoint exports store a bullet glyph and its text as separate
+            # "lines" on the same baseline, and sometimes draw text twice at
+            # the same spot. Merge same-baseline lines; drop exact repeats.
+            rows: list[dict] = []
+            bsizes = []
             for line in b.get("lines", []):
                 t = "".join(s.get("text", "") for s in line.get("spans", []))
-                if t.strip():
-                    lines.append(t)
-                    bsizes += [s.get("size", 0) for s in line.get("spans", []) if s.get("text", "").strip()]
+                if not t.strip():
+                    continue
+                x0, y0, x1, y1 = line["bbox"]
+                if any(r["text"] == t.strip() and abs(r["y0"] - y0) < 2 and abs(r["x0"] - x0) < 2 for r in rows):
+                    continue
+                bsizes += [s.get("size", 0) for s in line.get("spans", []) if s.get("text", "").strip()]
+                row = next((r for r in rows if abs((r["y0"] + r["y1"]) / 2 - (y0 + y1) / 2) < (y1 - y0) * 0.4), None)
+                if row and x0 >= row["x1"] - 1:
+                    row["text"] += " " + t.strip()
+                    row["x1"] = x1
+                else:
+                    rows.append({"text": t.strip(), "x0": x0, "y0": y0, "x1": x1, "y1": y1})
+            lines = [r["text"] for r in rows]
             if lines:
                 blocks.append({"bbox": b["bbox"], "lines": lines, "size": max(bsizes) if bsizes else 0})
                 sizes += bsizes
@@ -184,7 +169,7 @@ def extract_pdf(name: str, data: bytes, ocr: bool = True) -> Document:
                         p = letters(para)
                         if len(p) >= 8 and any(p in h or h in p for h in have):
                             continue
-                        items.append({"bbox": (0, 0, width, 0), "block": Block(TEXT, loc, text=" ".join(para.split()), meta={"ocr": True})})
+                        items.append({"bbox": (0, 0, width, 0), "block": Block(TEXT, loc, text="\n".join(" ".join(l.split()) for l in para.splitlines()), meta={"ocr": True})})
                     doc.stats["ocr_pages"] = doc.stats.get("ocr_pages", 0) + 1
                     if page_scan_fig:
                         page_scan_fig.drop_reason = "full-page scan; its text was recovered by OCR"
@@ -196,7 +181,7 @@ def extract_pdf(name: str, data: bytes, ocr: bool = True) -> Document:
                 if page_scan_fig:
                     page_scan_fig.drop_reason = ""  # keep it: it's the only copy of the content
 
-        for it in _column_order(items, width):
+        for it in xy_order(items, min_col_gap=max(8.0, width * 0.012)):
             blk = it["block"]
             if not blk.meta.get("ocr"):
                 blk.meta.setdefault("y", it["bbox"][1] / height if height else None)
@@ -222,6 +207,14 @@ def extract_pdf(name: str, data: bytes, ocr: bool = True) -> Document:
                     notes.append((0, f"{kind} note: {content}"))
         except Exception:
             pass
+        # Image-only slide: use the first OCR line as the title if it looks like one.
+        if not unit.title and unit.blocks and unit.blocks[0].meta.get("ocr"):
+            first, _, rest = unit.blocks[0].text.partition("\n")
+            if 3 <= len(first) <= 80:
+                unit.title = first
+                unit.blocks[0].text = rest.strip()
+                if not unit.blocks[0].text:
+                    unit.blocks.pop(0)
         if notes:
             unit.blocks.append(Block(NOTES, loc, items=notes, meta={"label": "Annotations"}))
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "contexa"
-version = "0.6.0"
+version = "0.6.1"
 description = "Local, deterministic compiler that turns PPTX, DOCX and PDF files into lean, AI-ready Markdown context. No LLM calls."
 readme = "README.md"
 license = {text = "MIT"}

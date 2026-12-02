@@ -75,12 +75,10 @@ def render_block(b: Block, doc: Document, fig_prefix: str = "") -> list[str]:
         f = doc.figure(b.figure_id)
         if not f or not f.kept:
             return []
-        w, h = f.output_size or (f.width, f.height)
-        line = f"[Figure: `{fig_prefix}{f.output_name}`, {b.locator}, ~{image_tokens(w, h):,} tokens if uploaded"
-        line += ". Contains text, likely a chart or diagram]" if f.ocr_text else "]"
-        out = [line]
+        # Kept short: this line is read by the AI. Token costs live in audit.md.
+        out = [f"[Figure: `{fig_prefix}{f.output_name}`" + (", contains text]" if f.ocr_text else "]")]
         if f.ocr_text:
-            out += ["", "Text in figure (OCR, unverified):", "", *[f"> {ln}" if ln else ">" for ln in f.ocr_text.splitlines()]]
+            out += ["Text in figure (OCR, unverified):", *[f"> {ln}" if ln else ">" for ln in f.ocr_text.splitlines()]]
         return out + [""]
     if b.kind == NOTES:
         label = b.meta.get("label", "Notes")

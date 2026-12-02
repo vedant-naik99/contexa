@@ -127,6 +127,9 @@ def compile_file(name: str, data: bytes, collection_dir: Path, taken: set[str], 
             for f in doc.figures:
                 if f.kept:
                     f.ocr_text, _ = ocr_image(f.data)
+        for f in doc.figures:
+            if f.kept and f.banner_candidate and not f.ocr_text:
+                f.kept, f.drop_reason = False, "thin decorative strip with no readable text"
 
         slug = _unique_slug(name, taken)
         out = collection_dir / slug

@@ -24,6 +24,24 @@ def _unit_of(locator: str) -> str:
     return locator.split("/")[0].strip()
 
 
+def _shape_stats(data: bytes) -> tuple[float, int, float] | None:
+    """(share of near-black pixels, number of colours covering >=1%,
+    share of the two most common colours), on a 48x48 thumbnail."""
+    from collections import Counter
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(data)).convert("RGB").resize((48, 48))
+    except Exception:
+        return None
+    px = list(im.tobytes())
+    rgb = [(px[i], px[i + 1], px[i + 2]) for i in range(0, len(px), 3)]
+    n = len(rgb)
+    counts = Counter((r >> 4, g >> 4, b >> 4) for r, g, b in rgb)
+    dark = sum(1 for r, g, b in rgb if r < 24 and g < 24 and b < 24) / n
+    top2 = sum(c for _, c in counts.most_common(2)) / n
+    return dark, sum(1 for c in counts.values() if c / n >= 0.01), top2
+
+
 def triage(doc: Document) -> None:
     units_by_hash: dict[str, set[str]] = defaultdict(set)
     for f in doc.figures:
@@ -40,10 +58,18 @@ def triage(doc: Document) -> None:
             f.kept, f.drop_reason = False, f"repeated on {repeats} {doc.units[0].kind if doc.units else 'unit'}s, likely a logo or template graphic"
         elif 0 < f.area_fraction < MIN_AREA_FRACTION:
             f.kept, f.drop_reason = False, f"covers only {f.area_fraction:.0%} of the {_unit_of(f.locator).split()[0]}, likely decorative"
+        elif (stats := _shape_stats(f.data)) and stats[0] >= 0.35 and stats[1] <= 6:
+            # Transparency masks and cut-out shapes come out as mostly-black
+            # images with one flat shape: fragments of a design, not content.
+            f.kept, f.drop_reason = False, "flat shape or mask fragment, likely part of a design element"
         elif f.sha256 in seen_hashes:
             f.kept, f.drop_reason = False, "duplicate of an earlier figure"
         else:
             f.kept = True
+            w, h = f.width or 1, f.height or 1
+            stats = _shape_stats(f.data)
+            if max(w / h, h / w) >= 5 and stats and stats[2] >= 0.85:
+                f.banner_candidate = True
         if f.kept:
             seen_hashes.add(f.sha256)
 

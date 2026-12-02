@@ -78,6 +78,7 @@ class Figure:
     drop_reason: str = ""
     output_name: str = ""          # e.g. figures/fig_03.png once written
     output_size: tuple[int, int] = (0, 0)
+    banner_candidate: bool = False  # thin strip; dropped later if OCR finds no text
 
 
 @dataclass

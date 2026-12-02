@@ -6,22 +6,19 @@ on:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    # Linux only: macOS runners cost ~10x the free minutes and may not be
+    # available. The code under test is the same on every platform.
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Install Tesseract (Linux)
-        if: runner.os == 'Linux'
+      - name: Install Tesseract OCR
         run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
-      - name: Install Tesseract (macOS)
-        if: runner.os == 'macOS'
-        run: brew install tesseract
       - run: pip install -e ".[dev]"
       - run: pytest -q

@@ -96,3 +96,32 @@ def test_footer_with_page_number_in_margin_is_removed_but_body_is_not():
         assert f"Lecture {i} covers pricing" in texts      # body text with the same number survives
         assert str(i) in texts                              # a lone number mid-page is content
         assert not any("Course Pack" in t for t in texts)   # margin footer with page number removed
+
+
+def _b(x0, y0, x1, y1, t):
+    return {"bbox": (x0, y0, x1, y1), "t": t}
+
+
+def test_xy_order_grid_keeps_each_heading_with_its_bullets():
+    from contexa.layout import xy_order
+    items = [_b(30, 10, 600, 60, "Title"),
+             _b(40, 100, 300, 120, "A head"), _b(40, 125, 300, 140, "A1"), _b(40, 145, 300, 160, "A2"),
+             _b(400, 100, 650, 120, "B head"), _b(400, 125, 650, 140, "B1"),
+             _b(780, 100, 1000, 120, "C head"), _b(780, 125, 1000, 140, "C1"),
+             _b(40, 300, 300, 320, "D head"), _b(40, 325, 300, 340, "D1"),
+             _b(400, 300, 650, 320, "E head"), _b(400, 325, 650, 340, "E1")]
+    order = [i["t"] for i in xy_order(items, min_col_gap=12)]
+    assert order[0] == "Title"
+    for head, *rest in (["A head", "A1", "A2"], ["B head", "B1"], ["C head", "C1"], ["D head", "D1"], ["E head", "E1"]):
+        i = order.index(head)
+        assert order[i + 1:i + 1 + len(rest)] == rest
+
+
+def test_xy_order_full_width_footer_does_not_hide_columns():
+    from contexa.layout import xy_order
+    items = [_b(40, 60, 230, 85, "Title")]
+    items += [_b(40, 120 + i * 90, 280, 140 + i * 90, f"L{i}") for i in range(3)]
+    items += [_b(315, 120 + i * 90, 555, 140 + i * 90, f"R{i}") for i in range(3)]
+    items += [_b(40, 800, 555, 815, "Footer spanning the page")]
+    order = [i["t"] for i in xy_order(items, min_col_gap=12)]
+    assert order == ["Title", "L0", "L1", "L2", "R0", "R1", "R2", "Footer spanning the page"]

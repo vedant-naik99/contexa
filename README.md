@@ -46,6 +46,8 @@ Measured on the realistic test fixtures in `tests/fixtures.py` (a 7-slide deck, 
 | Report (.docx) | ~1,457 tokens | ~260 tokens | 82% |
 | Reading (.pdf) | ~4,154 tokens | ~246 tokens | 94% |
 
+**On a real course deck:** a 149-slide lecture deck exported from PowerPoint to PDF (7.7 MB, 260 images) compiles in about 75 seconds to **~24,000 tokens**. Anthropic's documentation says an uploaded PDF costs roughly 1,500–3,000 text tokens per page plus an image of every page, so that deck uploaded directly would come to well over 200,000 tokens. Contexa kept 69 of the 260 images as figures. It left out 191: logos, icons, repeated template art, mask fragments and decorative banners. It also read five image-only slides with OCR.
+
 The smaller output also carries *more* usable content: the matrix structure, the flowchart, and the scanned page's text, which the earlier version missed. Your own files will differ. Each file's `audit.md` reports its own token estimate.
 
 ## Install (macOS)
@@ -105,7 +107,7 @@ Headings carry the source location (`## Slide 12: Value chain`, `## Page 4`, `##
 Contexa reduces information loss and tells you about likely gaps. It cannot guarantee zero loss for every document.
 - **The audit is structural.** It checks that every part Contexa knows how to find was extracted, and cross-checks slide text against the raw file. It can't prove the content was understood correctly.
 - **OCR can be wrong.** OCR text is always marked as unverified.
-- **PDF layout is reconstructed by heuristics.** Two-column pages and ruled tables work well. Complex magazine layouts and borderless tables can come out in the wrong order.
+- **PDF layout is reconstructed by heuristics.** Grids, two-column pages, side-by-side boxes and ruled tables work well: a whitespace-based reader keeps each heading with its own text. Complex magazine layouts and borderless tables can still come out in the wrong order.
 - **Picture diagrams keep their words but not their structure.** That needs the image itself (see above).
 - **Embedded files are listed but not opened.** That covers Excel or PDF files embedded inside a deck or document.
 - **Token counts are estimates**, at about 4 characters per token. Image costs use Claude's published formula. Other models count differently.
@@ -119,7 +121,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The tests build messy, realistic documents from code: repeated footers and logos, shape-drawn matrices, connector flowcharts, nested groups, tracked changes, footnotes, two-column PDFs, ruled tables, highlights and scanned pages. They also cover failure handling for empty, corrupt, renamed and duplicate-name files. CI runs them on macOS and Linux.
+The tests build messy, realistic documents from code: repeated footers and logos, shape-drawn matrices, connector flowcharts, nested groups, tracked changes, footnotes, two-column PDFs, ruled tables, highlights and scanned pages. They also cover failure handling for empty, corrupt, renamed and duplicate-name files. CI runs them on Linux with Python 3.10 and 3.13.
 
 Code layout (`src/contexa/`):
 
@@ -128,6 +130,7 @@ Code layout (`src/contexa/`):
 | `model.py` | One document model shared by every format (Document → slides/pages/sections → blocks) |
 | `extract_pptx.py`, `extract_docx.py`, `extract_pdf.py` | Format readers |
 | `diagrams.py` | Grid → table, connectors → Mermaid, SmartArt → tree |
+| `layout.py` | Reading order for PDF pages and OCR text (recursive XY-cut on whitespace) |
 | `boilerplate.py`, `figures.py`, `ocr.py` | Cleaning, image triage, OCR |
 | `render.py` | `CONTEXT.md`, `COLLECTION.md`, `audit.md` |
 | `compile.py`, `search.py` | Batch compile with failure isolation; BM25 keyword search |
